@@ -104,7 +104,7 @@ def merge_batches(records: list[dict], W: int, H: int, min_iou: float = 0.3, for
     (a) box IoU on the frame shared by consecutive batches (1-frame overlap), same team, and
     (b) the same (team, jersey) when both are read. Two different known jerseys are not linked unless
     the overlap boxes nearly coincide (IoU >= force_iou): Astra reads a number differently from one call
-    to the next (6 vs 8 seen on the 1-minute AllClip clip), while the same box at the same frame is
+    to the next (6 vs 8 seen on a 1-minute in-house clip), while the same box at the same frame is
     the same person. Split jersey reads are resolved by majority, a tie is shown as "6/8".
     one_per_batch: never link two groups that both contain a person of the same batch (two people of one
     call are different people). Off by default here; sync_astra.py main turns it on since 2026-10-16 (the Opus
@@ -125,7 +125,7 @@ def merge_batches(records: list[dict], W: int, H: int, min_iou: float = 0.3, for
             x = parent[x]
         return x
 
-    # jersey reads: per detection ("jersey" on each box, the AllClip prompt since 2026-09-28) or, for older
+    # jersey reads: per detection ("jersey" on each box, our in-house prompt since 2026-09-28) or, for older
     # prompts, one read per person per call. Each batch person's number = majority of its frame reads.
     reads = defaultdict(Counter)  # (batch, person_id) -> Counter of per-frame jersey reads
     for bi, r in enumerate(records):
@@ -281,7 +281,7 @@ def match_and_split(samples: list, boxes: dict[int, dict[int, np.ndarray]], min_
     resolve two tracklets claiming one person at once. Returns tracklets (source_track, start, end, pid,
     votes), splits, conflicts, merges and match statistics.
     numbers ({pid: jersey}, optional): verify each run of one track's votes by the jersey reads on its own
-    boxes. A VLM can swap the person_ids of two players inside one call (Opus, AllClip 1 minute: two Blue
+    boxes. A VLM can swap the person_ids of two players inside one call (Opus, in-house 1-minute clip: two Blue
     players that came close, ~450 frames), which shows up as a run voting for A while its boxes read B's
     number. Such a run (>= min_reads reads of B's number, more than of any other, A's number differs) is
     relabelled B, and runs voting B on other tracks over the same frames without reads of B's number are
@@ -598,9 +598,9 @@ def main() -> None:
     parser.add_argument("--league", default="NBA", choices=["NBA", "FIBA"])
     parser.add_argument("--video", type=Path, default=None, help="frames to draw on (default: tracks.json video)")
     parser.add_argument("--court-keypoints", action="store_true",
-                        help="AllClip: draw the court keypoints (33 vertices) and lines from <job>/court_calibration.json")
+                        help="in-house videos: draw the court keypoints (33 vertices) and lines from <job>/court_calibration.json")
     parser.add_argument("--hide-unidentified", action="store_true",
-                        help="do not draw tracks without an Astra identity (AllClip: bench / off-court people)")
+                        help="do not draw tracks without an Astra identity (in-house videos: bench / off-court people)")
     # detections are kept from confidence 0.1 for the tracker; possession / shot evidence needs the
     # notebook's detection threshold (at 0.1, ball-in-basket fired on 1,730 of 1,799 frames)
     parser.add_argument("--evidence-confidence", type=float, default=0.4)
@@ -609,7 +609,7 @@ def main() -> None:
     parser.add_argument("--smooth-window", type=int, default=31,
                         help="Savitzky-Golay window (frames, odd) on each identity's court trajectory; 0 = off")
     parser.add_argument("--mirror-x", action="store_true",
-                        help="draw the court map with x -> L - x (AllClip: court x = L is the camera's left)")
+                        help="draw the court map with x -> L - x (in-house videos: court x = L is the camera's left)")
     args = parser.parse_args()
 
     t_start = time.perf_counter()
@@ -836,7 +836,7 @@ def main() -> None:
     scale = cw / W
     kp_px = line_px = None
     if args.court_keypoints:
-        from allclip_court_fit import analytic_template
+        from court_fit import analytic_template
         from fisheye_geometry import CourtMapper, Geometry
         cal = json.loads((job / "court_calibration.json").read_text())
         mapper = CourtMapper(Geometry.load(job / "geometry.json"), np.array(cal["h_gnomonic_to_court"]))

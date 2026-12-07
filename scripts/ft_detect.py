@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""学習済み RF-DETR で全フレームを検出し，左右反転 TTA で枠を融合して detections npz に保存する（rfdetr-allclip venv）．
+"""学習済み RF-DETR で全フレームを検出し，左右反転 TTA で枠を融合して detections npz に保存する．
 元画像と左右反転画像の検出を，IoU が閾値以上の組で信頼度重み付き平均（WBF 風）にする．片方にしかない枠は信頼度を半分にして残す．"""
 from __future__ import annotations
 

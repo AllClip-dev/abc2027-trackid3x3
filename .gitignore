@@ -7,3 +7,7 @@ submission/
 *.MP4
 __pycache__/
 .DS_Store
+checkpoint/
+calibration/
+records/*
+!records/reproduce.sh
